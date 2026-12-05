@@ -1,0 +1,8 @@
+{
+  "name": "Conciliador MZ · Inventario Swiftlog",
+  "description": "Motor de conciliación de inventario físico contra saldos Swiftlog: clasificación automática, cruces por ubicación y talla, alertas de control y exportación a Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

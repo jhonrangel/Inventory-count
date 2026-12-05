@@ -1,0 +1,254 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Safety net: denegación por defecto
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'lozanojeisson757@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidConciliacion(data) {
+      return data.keys().hasAll([
+          'visibility', 'sourceName', 'sheetName', 'headerRow', 'umbral',
+          'isSnapshot', 'chunkCount', 'createdByUid', 'createdByName',
+          'totales', 'resumenClases', 'resumenAlertas', 'tablaManual',
+          'avisos', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visibility', 'sourceName', 'sheetName', 'headerRow', 'umbral',
+          'isSnapshot', 'chunkCount', 'createdByUid', 'createdByName',
+          'totales', 'resumenClases', 'resumenAlertas', 'tablaManual',
+          'avisos', 'createdAt', 'updatedAt'
+        ])
+        && data.visibility == 'team'
+        && data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 180
+        && data.sheetName is string && data.sheetName.size() >= 1 && data.sheetName.size() <= 80
+        && data.headerRow is number && data.headerRow >= 1 && data.headerRow <= 100
+        && data.umbral is number && data.umbral >= 1 && data.umbral <= 10000
+        && data.isSnapshot is bool
+        && data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 500
+        && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100
+        && data.totales is map
+        && data.resumenClases is list && data.resumenClases.size() <= 9
+        && (data.resumenClases.size() == 0 || data.resumenClases[0] is map)
+        && data.resumenAlertas is list && data.resumenAlertas.size() <= 6
+        && (data.resumenAlertas.size() == 0 || data.resumenAlertas[0] is map)
+        && data.tablaManual is map
+        && data.avisos is list && data.avisos.size() <= 20
+        && (data.avisos.size() == 0 || data.avisos[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChunk(data, conciliacionId) {
+      return data.keys().hasAll([
+          'visibility', 'conciliacionId', 'createdByUid', 'kind', 'chunkIndex', 'items', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'visibility', 'conciliacionId', 'createdByUid', 'kind', 'chunkIndex', 'items', 'createdAt'
+        ])
+        && data.visibility == 'team'
+        && data.conciliacionId == conciliacionId
+        && isValidId(data.createdByUid)
+        && data.kind in ['plan', 'ubicacion', 'talla', 'alertas', 'comparativo']
+        && data.chunkIndex is number && data.chunkIndex >= 0 && data.chunkIndex <= 500
+        && data.items is list && data.items.size() <= 200
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActionEdit(data, conciliacionId) {
+      return data.keys().hasAll([
+          'visibility', 'conciliacionId', 'actionId', 'estado',
+          'responsable', 'observaciones', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visibility', 'conciliacionId', 'actionId', 'estado',
+          'responsable', 'observaciones', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ])
+        && data.visibility == 'team'
+        && data.conciliacionId == conciliacionId
+        && data.actionId is number && data.actionId >= 1 && data.actionId <= 500000
+        && data.estado in ['Pendiente', 'En proceso', 'Ejecutado', 'Rechazado']
+        && data.responsable is string && data.responsable.size() <= 80
+        && data.observaciones is string && data.observaciones.size() <= 400
+        && isValidId(data.updatedByUid)
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConteo(data) {
+      return data.keys().hasAll([
+          'visibility', 'conciliacionId', 'ubicacion', 'sku', 'articulo', 'talla', 'div',
+          'tipoConteo', 'motivo', 'prioridad', 'saldoSwiftlog', 'conteo1',
+          'responsable', 'fechaProgramada', 'turno', 'estado', 'notas',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visibility', 'conciliacionId', 'ubicacion', 'sku', 'articulo', 'talla', 'div',
+          'tipoConteo', 'motivo', 'prioridad', 'saldoSwiftlog', 'conteo1', 'conteo2', 'conteo3',
+          'responsable', 'fechaProgramada', 'turno', 'estado', 'notas',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.visibility == 'team'
+        && isValidId(data.conciliacionId)
+        && data.ubicacion is string && data.ubicacion.size() >= 1 && data.ubicacion.size() <= 40
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.articulo is string && data.articulo.size() <= 20
+        && data.talla is string && data.talla.size() <= 20
+        && data.div is string && data.div.size() <= 20
+        && data.tipoConteo in ['2do Conteo', '3er Conteo', 'Auditoría Cíclica']
+        && data.motivo is string && data.motivo.size() >= 1 && data.motivo.size() <= 60
+        && data.prioridad in ['Crítica', 'Alta', 'Media', 'Baja']
+        && data.saldoSwiftlog is number
+        && data.conteo1 is number
+        && (!('conteo2' in data) || data.conteo2 == null || data.conteo2 is number)
+        && (!('conteo3' in data) || data.conteo3 == null || data.conteo3 is number)
+        && data.responsable is string && data.responsable.size() <= 80
+        && data.fechaProgramada is string && data.fechaProgramada.size() >= 1 && data.fechaProgramada.size() <= 20
+        && data.turno in ['Mañana', 'Tarde', 'Noche']
+        && data.estado in ['Programado', 'En proceso', 'Contado', 'Cerrado']
+        && data.notas is string && data.notas.size() <= 500
+        && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Conciliaciones guardadas desde Excel (visibles para todo el equipo autenticado)
+    match /conciliaciones/{conciliacionId} {
+      allow get: if isVerified() && isValidId(conciliacionId)
+        && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid || isAdmin());
+      allow list: if isVerified()
+        && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(conciliacionId)
+        && isValidConciliacion(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(conciliacionId)
+        && isValidConciliacion(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().createdByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['umbral', 'totales', 'resumenClases', 'resumenAlertas', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(conciliacionId);
+
+      // Bloques de detalle (Plan_Accion, Cambios_Ubicacion, Cruces_Talla, Alertas_Control, Comparativo_Manual)
+      match /chunks/{chunkId} {
+        allow get: if isVerified() && isValidId(conciliacionId) && isValidId(chunkId)
+          && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid || isAdmin());
+        allow list: if isVerified()
+          && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid);
+        allow create: if isVerified() && isValidId(conciliacionId) && isValidId(chunkId)
+          && isValidChunk(incoming(), conciliacionId)
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/conciliaciones/$(conciliacionId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(conciliacionId) && isValidId(chunkId);
+      }
+
+      // Ediciones colaborativas de estado/responsable/observaciones en Plan_Accion
+      match /actionEdits/{editId} {
+        allow get: if isVerified() && isValidId(conciliacionId) && isValidId(editId)
+          && (existing().visibility == 'team' || existing().updatedByUid == request.auth.uid || isAdmin());
+        allow list: if isVerified()
+          && (existing().visibility == 'team' || existing().updatedByUid == request.auth.uid);
+        allow create: if isVerified() && isValidId(conciliacionId) && isValidId(editId)
+          && isValidActionEdit(incoming(), conciliacionId)
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/conciliaciones/$(conciliacionId));
+        allow update: if isVerified() && isValidId(conciliacionId) && isValidId(editId)
+          && isValidActionEdit(incoming(), conciliacionId)
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().conciliacionId == existing().conciliacionId
+          && incoming().actionId == existing().actionId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'estado', 'responsable', 'observaciones', 'updatedByUid', 'updatedByName', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/conciliaciones/$(conciliacionId));
+        allow delete: if isAdmin() && isValidId(conciliacionId) && isValidId(editId);
+      }
+    }
+
+    // Programación compartida de 2do y 3er conteo físico
+    match /conteos/{conteoId} {
+      allow get: if isVerified() && isValidId(conteoId)
+        && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid || isAdmin());
+      allow list: if isVerified()
+        && (existing().visibility == 'team' || existing().createdByUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(conteoId)
+        && isValidConteo(incoming())
+        && incoming().estado in ['Programado', 'En proceso']
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(conteoId)
+        && isValidConteo(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().estado != 'Cerrado'
+            && existing().visibility == 'team'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'estado', 'conteo3', 'responsable', 'fechaProgramada', 'turno', 'notas', 'prioridad', 'tipoConteo', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(conteoId)
+        && (isAdmin() || (existing().createdByUid == request.auth.uid && existing().estado != 'Cerrado'));
+    }
+
+    // Documentos de control administrativo
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, write: if false;
+    }
+
+    // Health check de conexión
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+  }
+}

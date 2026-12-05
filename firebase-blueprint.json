@@ -1,0 +1,330 @@
+{
+  "entities": {
+    "Conciliacion": {
+      "title": "Conciliacion",
+      "description": "Cabecera y métricas consolidadas de una conciliación de inventario Swiftlog cargada desde Excel.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["team"],
+          "description": "Visibilidad compartida para el equipo operativo."
+        },
+        "sourceName": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Nombre del archivo Excel o snapshot cargado."
+        },
+        "sheetName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "headerRow": {
+          "type": "number"
+        },
+        "umbral": {
+          "type": "number"
+        },
+        "isSnapshot": {
+          "type": "boolean"
+        },
+        "chunkCount": {
+          "type": "number"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "totales": {
+          "type": "object",
+          "description": "Totales de cuadre de la conciliación."
+        },
+        "resumenClases": {
+          "type": "array",
+          "description": "Resumen por clasificación (máximo 9 elementos)."
+        },
+        "resumenAlertas": {
+          "type": "array",
+          "description": "Resumen por código de alerta (máximo 6 elementos)."
+        },
+        "tablaManual": {
+          "type": "object",
+          "description": "Valores de la hoja Tabla manual."
+        },
+        "avisos": {
+          "type": "array",
+          "description": "Avisos de carga (máximo 20 elementos)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "sourceName",
+        "sheetName",
+        "headerRow",
+        "umbral",
+        "isSnapshot",
+        "chunkCount",
+        "createdByUid",
+        "createdByName",
+        "totales",
+        "resumenClases",
+        "resumenAlertas",
+        "tablaManual",
+        "avisos",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConciliacionChunk": {
+      "title": "ConciliacionChunk",
+      "description": "Bloque particionado de filas detalladas (Plan_Accion, Cambios_Ubicacion, Cruces_Talla, Alertas_Control o Comparativo_Manual).",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["team"]
+        },
+        "conciliacionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["plan", "ubicacion", "talla", "alertas", "comparativo"]
+        },
+        "chunkIndex": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array",
+          "description": "Lista acotada de filas del bloque (máximo 200 elementos)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "conciliacionId",
+        "createdByUid",
+        "kind",
+        "chunkIndex",
+        "items",
+        "createdAt"
+      ]
+    },
+    "ActionEdit": {
+      "title": "ActionEdit",
+      "description": "Actualización colaborativa de estado, responsable y observaciones sobre una fila del Plan de Acción.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["team"]
+        },
+        "conciliacionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actionId": {
+          "type": "number"
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Pendiente", "En proceso", "Ejecutado", "Rechazado"]
+        },
+        "responsable": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "observaciones": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "conciliacionId",
+        "actionId",
+        "estado",
+        "responsable",
+        "observaciones",
+        "updatedByUid",
+        "updatedByName",
+        "updatedAt"
+      ]
+    },
+    "ConteoProgramado": {
+      "title": "ConteoProgramado",
+      "description": "Tarea programada de 2do o 3er conteo físico / auditoría en ubicación.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["team"]
+        },
+        "conciliacionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ubicacion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "articulo": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "talla": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "div": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "tipoConteo": {
+          "type": "string",
+          "enum": ["2do Conteo", "3er Conteo", "Auditoría Cíclica"]
+        },
+        "motivo": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "prioridad": {
+          "type": "string",
+          "enum": ["Crítica", "Alta", "Media", "Baja"]
+        },
+        "saldoSwiftlog": {
+          "type": "number"
+        },
+        "conteo1": {
+          "type": "number"
+        },
+        "conteo2": {
+          "type": "number"
+        },
+        "conteo3": {
+          "type": "number"
+        },
+        "responsable": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fechaProgramada": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "turno": {
+          "type": "string",
+          "enum": ["Mañana", "Tarde", "Noche"]
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Programado", "En proceso", "Contado", "Cerrado"]
+        },
+        "notas": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "conciliacionId",
+        "ubicacion",
+        "sku",
+        "articulo",
+        "talla",
+        "div",
+        "tipoConteo",
+        "motivo",
+        "prioridad",
+        "saldoSwiftlog",
+        "conteo1",
+        "responsable",
+        "fechaProgramada",
+        "turno",
+        "estado",
+        "notas",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/conciliaciones/{conciliacionId}": {
+      "schema": { "$ref": "#/entities/Conciliacion" },
+      "description": "Registro maestro de cada conciliación Excel guardada para consulta compartida del equipo."
+    },
+    "/conciliaciones/{conciliacionId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/ConciliacionChunk" },
+      "description": "Bloques de detalle de Plan_Accion, Cambios_Ubicacion, Cruces_Talla, Alertas_Control y Comparativo_Manual."
+    },
+    "/conciliaciones/{conciliacionId}/actionEdits/{editId}": {
+      "schema": { "$ref": "#/entities/ActionEdit" },
+      "description": "Ediciones colaborativas de estado/responsable/observaciones por línea del Plan de Acción."
+    },
+    "/conteos/{conteoId}": {
+      "schema": { "$ref": "#/entities/ConteoProgramado" },
+      "description": "Programación compartida de 2do y 3er conteo físico."
+    }
+  }
+}
